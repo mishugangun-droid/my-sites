@@ -3,31 +3,51 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EXTERNAL - Admin</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#000000">
+<title>EXTERNAL — админка</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&family=Unbounded:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif}
-body{background:#070A13;color:#fff;padding:20px}
+:root{--muted:#8c8c8c;--soft:rgba(255,255,255,.045);--line:rgba(255,255,255,.11);--line-strong:rgba(255,255,255,.28);--display:'Unbounded','Onest',system-ui,sans-serif;--body:'Onest',system-ui,sans-serif}
+*{margin:0;padding:0;box-sizing:border-box;font-family:var(--body)}
+body{background:#000;color:#f4f4f4;padding:28px 20px 60px;-webkit-font-smoothing:antialiased;min-height:100vh;background-image:radial-gradient(closest-side at 50% 0,rgba(255,255,255,.09),transparent 70%);background-repeat:no-repeat;background-size:1100px 600px;background-position:50% -200px}
+:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:8px}
 .container{max-width:1100px;margin:0 auto}
-h1{font-size:28px;margin-bottom:5px} h1 span{color:#8A5CFF}
-.card{background:#111528;border:1px solid rgba(255,255,255,0.08);border-radius:20px;padding:24px;margin-top:20px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(24px,5vw,38px);letter-spacing:-.03em;line-height:1.1;margin-bottom:8px}
+h1 span{color:#fff}
+.container>p{font-size:14px}
+.card{background:var(--soft);border:1px solid var(--line);border-radius:26px;padding:28px;margin-top:26px}
 .controls{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
-.controls div{display:flex;flex-direction:column;gap:6px}
-label{font-size:12px;opacity:0.6}
-select,input{background:#070A13;border:1px solid rgba(255,255,255,0.1);color:#fff;padding:12px;border-radius:10px;outline:none}
-.btn{padding:12px 20px;border-radius:10px;font-weight:700;cursor:pointer;border:none}
-.btn-primary{background:#8A5CFF;color:#fff}
-.btn-funpay{background:#ffde00;color:#000}
-.btn-ghost{background:rgba(255,255,255,0.07);color:#fff;border:1px solid rgba(255,255,255,0.1)}
-table{width:100%;border-collapse:collapse;margin-top:20px;font-size:13px}
-th{opacity:0.5;text-align:left;padding:10px;border-bottom:1px solid rgba(255,255,255,0.08)}
-td{padding:10px;border-bottom:1px solid rgba(255,255,255,0.05)}
-.key{font-family:monospace;letter-spacing:1px;color:#4FC3FF}
-.badge{padding:3px 8px;border-radius:100px;font-size:11px;background:rgba(138,92,255,0.2);border:1px solid rgba(138,92,255,0.3)}
-.expired{color:#ff5a5a} .active{color:#4ade80}
-.tw{overflow-x:auto}table{min-width:560px}</style>
-
+.controls div{display:flex;flex-direction:column;gap:7px}
+label{font-size:13px;color:var(--muted)}
+select,input{background:#000;border:1px solid var(--line);color:#fff;padding:13px 18px;border-radius:100px;outline:none;font-size:16px;transition:border-color .2s}
+select:focus,input:focus{border-color:#fff}
+select option{background:#000}
+.btn{padding:13px 22px;border-radius:100px;font-weight:500;font-size:14px;cursor:pointer;border:1px solid transparent;transition:background .25s,border-color .25s,transform .2s}
+.btn-primary{background:#fff;color:#000}
+.btn-primary:hover{background:#d9d9d9}
+.btn-funpay{background:transparent;color:#fff;border-color:var(--line-strong)}
+.btn-funpay:hover{border-color:#fff;background:rgba(255,255,255,.06)}
+.btn-ghost{background:transparent;color:#fff;border-color:var(--line)}
+.btn-ghost:hover{border-color:var(--line-strong);background:rgba(255,255,255,.05)}
+table{width:100%;border-collapse:collapse;margin-top:22px;font-size:14px}
+th{color:var(--muted);font-weight:400;text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);font-size:13px}
+td{padding:13px 10px;border-bottom:1px solid rgba(255,255,255,.06)}
+tr:last-child td{border-bottom:none}
+.key{white-space:nowrap;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;color:#fff}
+.badge{padding:3px 11px;border-radius:100px;font-size:12px;background:rgba(255,255,255,.08);border:1px solid var(--line)}
+.expired{color:#ff6b6b}
+.active{color:#fff}
+.tw{overflow-x:auto}table{min-width:560px}
+#login input{border-radius:16px}
+#login .btn{margin-top:4px}
+@media(max-width:640px){.card{padding:22px 18px;border-radius:22px}.controls .btn{flex:1 1 100%}.controls div{flex:1 1 100%}.controls select,.controls input{width:100%!important}}
+</style>
 </head>
+
+
+
 <body>
 <div class="container">
   <h1>EXTER<span>NAL</span> ADMIN</h1>
@@ -49,12 +69,13 @@ td{padding:10px;border-bottom:1px solid rgba(255,255,255,0.05)}
       </select></div>
       <div><label>Количество</label><input id="count" type="number" value="10" min="1" max="100" style="width:100px"></div>
       <button class="btn btn-primary" onclick="generateBulk()">Сгенерировать</button>
-      <button class="btn btn-funpay" onclick="exportTxt()">Скачать .txt (последняя партия)</button>
+      <button class="btn btn-primary" onclick="copyLast()">Копировать партию</button>
+      <button class="btn btn-funpay" onclick="exportTxt()">Скачать .txt</button>
       <button class="btn btn-ghost" onclick="clearAll()" style="color:#ff5a5a">Очистить всё</button>
       <button class="btn btn-ghost" onclick="logout()" style="margin-left:auto">Выйти</button>
     </div>
     <div id="note" style="margin-top:12px;font-size:12px;opacity:0.6"></div>
-    <div style="margin-top:6px;font-size:12px;opacity:0.4">Срок ключа считается с момента создания. Новые ключи появляются на сайте через 1-2 минуты. Список ниже хранится в этом браузере, поэтому сразу скачивай .txt.</div>
+    <div style="margin-top:6px;font-size:12px;opacity:0.4">Срок ключа считается с момента создания. Новые ключи появляются на сайте через 1-2 минуты. Список ниже хранится в этом браузере, поэтому сразу копируй или скачивай .txt.</div>
     <div class="tw"><table>
       <thead><tr><th>#</th><th>Ключ</th><th>Тариф</th><th>Истекает</th><th>Статус</th><th></th></tr></thead>
       <tbody id="tableBody"></tbody>
@@ -128,6 +149,11 @@ async function delKey(k){
   if(!confirm('Удалить '+k+'?')) return;
   try{ const {data,sha}=await readRemote(); delete data[await hash(k)]; await writeRemote(data,sha);
     list=list.filter(x=>x.key!==k); save(); render(); }catch(e){ alert('Ошибка: '+e.message); }
+}
+function copyLast(){
+  if(!last.length) return alert('Сначала сгенерируй ключи');
+  const txt=last.join('\n');
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>alert('Скопировано ключей: '+last.length)).catch(()=>{prompt('Скопируй ключи:',txt)});
 }
 function exportTxt(){
   if(!last.length) return alert('Сначала сгенерируй ключи');
