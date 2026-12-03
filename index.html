@@ -150,6 +150,20 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   html{scroll-behavior:auto}
   .mark{animation:none}
 }
+
+/* ---------- Supabase account fields ---------- */
+.auth-tabs{display:flex;gap:10px;margin:0 0 22px}
+.auth-tab{padding:10px 20px;border:1px solid var(--line);border-radius:100px;background:transparent;color:var(--muted);font:inherit;cursor:pointer}
+.auth-tab.active{background:#fff;color:#000;border-color:#fff}
+.auth-form{display:grid;gap:12px}
+.auth-input{width:100%;background:#000;border:1px solid var(--line);border-radius:100px;padding:14px 22px;color:#fff;font-family:var(--body);font-size:16px;outline:none;transition:border-color .2s}
+.auth-input:focus{border-color:#fff}
+.auth-form .btn{width:100%;margin-top:4px}
+.auth-message{margin-top:14px;min-height:22px;font-size:14px;overflow-wrap:anywhere}
+.auth-email{overflow-wrap:anywhere}
+.key-activate{margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}
+.key-activate h4{font-family:var(--display);font-size:17px;font-weight:600;margin-bottom:12px}
+
 </style>
 </head>
 <body>
@@ -257,24 +271,37 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <section>
   <div class="wrap">
     <div class="checker" id="checker">
-      <h3>Активация ключа</h3>
-      <p>Введите ключ формата EXT-XXXX-XXXX, чтобы проверить срок и открыть личный кабинет.</p>
-      <div class="key-input">
-        <input id="keyInput" placeholder="EXT-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
-        <button class="btn btn-primary" onclick="checkKey()">Активировать</button>
+      <h3>Аккаунт EXTERNAL</h3>
+      <p>Войдите или зарегистрируйтесь, чтобы открыть личный кабинет и активировать ключ.</p>
+      <div class="auth-tabs" role="tablist" aria-label="Авторизация">
+        <button class="auth-tab active" id="loginTab" type="button" role="tab" aria-selected="true">Вход</button>
+        <button class="auth-tab" id="registerTab" type="button" role="tab" aria-selected="false">Регистрация</button>
       </div>
-      <div id="checkerResult"></div>
+      <form class="auth-form" id="authForm">
+        <input class="auth-input" id="authEmail" type="email" placeholder="Email" autocomplete="email" required>
+        <input class="auth-input" id="authPassword" type="password" placeholder="Пароль (минимум 6 символов)" autocomplete="current-password" minlength="6" required>
+        <button class="btn btn-primary" id="authSubmit" type="submit">Войти</button>
+      </form>
+      <div class="auth-message" id="authResult" aria-live="polite"></div>
     </div>
 
     <div class="checker cabinet" id="cabinet" style="display:none">
       <h3>Личный кабинет</h3>
-      <div class="cab-row"><span>Ключ</span><b id="cabKey"></b></div>
-      <div class="cab-row"><span>Статус</span><b id="cabStatus" class="success"></b></div>
-      <div class="cab-row"><span>Осталось</span><b id="cabLeft"></b></div>
+      <div class="cab-row"><span>Аккаунт</span><b class="auth-email" id="cabEmail"></b></div>
+      <div class="cab-row"><span>Подписка</span><b id="cabStatus" class="success"></b></div>
+      <div class="cab-row"><span>Действует до</span><b id="cabLeft"></b></div>
+      <div class="key-activate">
+        <h4>Активация ключа</h4>
+        <div class="key-input">
+          <input id="keyInput" placeholder="EXT-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <button class="btn btn-primary" id="activateKeyBtn" type="button">Активировать</button>
+        </div>
+        <div id="checkerResult" aria-live="polite"></div>
+      </div>
       <div class="cab-btns">
         <a class="btn btn-primary" id="dlBtn" href="#" download>Скачать мод</a>
         <a class="btn btn-ghost" id="dlLauncher" href="#" download>Лаунчер для ПК</a>
-        <button class="btn btn-ghost" onclick="logoutKey()">Выйти</button>
+        <button class="btn btn-ghost" id="logoutBtn" type="button">Выйти</button>
       </div>
       <ol class="steps">
         <li>Установите Fabric Loader для Minecraft 1.21.4</li>
@@ -295,68 +322,158 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 </footer>
 
 <script>
-async function hash(s){
-  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('nv:'+s));
-  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
-}
-const LOTS = { 30: "https://funpay.com/lots/offer?id=80564033", 60: "https://funpay.com/lots/offer?id=80564048", 120: "https://funpay.com/lots/offer?id=80564065", 9999: "https://funpay.com/lots/offer?id=80564097" };
-function buyKey(days){ const u = LOTS[days]; if(u) window.open(u, '_blank'); }
-const DOWNLOAD_URL = "https://github.com/mishugangun-droid/visual-minecraft/releases/latest/download/external-1.0.0.jar"; // имя файла мода, загруженного в репозиторий рядом с index.html
-const LAUNCHER_URL = "https://github.com/mishugangun-droid/EXTERNAL/raw/main/ExternalLauncher.exe";
-const $ = id => document.getElementById(id);
+const LOTS = {
+  30: "https://funpay.com/lots/offer?id=80564033",
+  60: "https://funpay.com/lots/offer?id=80564048",
+  120: "https://funpay.com/lots/offer?id=80564065",
+  9999: "https://funpay.com/lots/offer?id=80564097"
+};
+function buyKey(days){ const u=LOTS[days]; if(u) window.open(u,'_blank'); }
 
-async function verify(key){
-  let data = {};
-  const r = await fetch('keys.json?'+Date.now());
-  if(r.ok) data = await r.json();
-  const e = data[await hash(key)];
-  if(e === undefined) return {ok:false, msg:'Ключ не найден ❌'};
-  if(e === 0) return {ok:true, forever:true};
-  const diff = e - Date.now();
-  if(diff <= 0) return {ok:false, msg:'Срок действия истёк ❌'};
-  return {ok:true, diff:diff};
-}
+const DOWNLOAD_URL="https://github.com/mishugangun-droid/visual-minecraft/releases/latest/download/external-1.0.0.jar";
+const LAUNCHER_URL="https://github.com/mishugangun-droid/EXTERNAL/raw/main/ExternalLauncher.exe";
+const SUPABASE_URL="https://tfxajflymrnggszehuwk.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_IsxOGzNiv6T2CVTTowHTvA_jagemlI";
+const $=id=>document.getElementById(id);
+let supabaseClient=null, currentUser=null, authMode='login';
 
-function showCabinet(key, v){
-  $('cabinet').style.display = 'block';
-  $('cabKey').textContent = key.slice(0,3) + '-••••-' + key.slice(-4);
-  $('cabStatus').textContent = 'Активен';
-  if(v.forever) $('cabLeft').textContent = 'Навсегда';
-  else $('cabLeft').textContent = Math.floor(v.diff/864e5) + ' дн. ' + (Math.floor(v.diff/36e5)%24) + ' ч.';
-  $('dlBtn').href = DOWNLOAD_URL;
-  $('dlLauncher').href = LAUNCHER_URL;
+function message(el,text,type){
+  el.textContent=text||'';
+  el.className=(el.id==='checkerResult'?'':'auth-message ')+(type||'');
 }
-
-function logoutKey(){
-  localStorage.removeItem('ext_key');
-  $('cabinet').style.display = 'none';
-  $('keyInput').value = '';
-  $('checkerResult').innerHTML = '';
+function setAuthMode(mode){
+  authMode=mode;
+  const login=mode==='login';
+  $('loginTab').classList.toggle('active',login);
+  $('registerTab').classList.toggle('active',!login);
+  $('loginTab').setAttribute('aria-selected',String(login));
+  $('registerTab').setAttribute('aria-selected',String(!login));
+  $('authSubmit').textContent=login?'Войти':'Создать аккаунт';
+  $('authPassword').autocomplete=login?'current-password':'new-password';
+  $('authResult').textContent='';
 }
+$('loginTab').addEventListener('click',()=>setAuthMode('login'));
+$('registerTab').addEventListener('click',()=>setAuthMode('register'));
 
-async function checkKey(){
-  const key = $('keyInput').value.trim().toUpperCase();
-  const res = $('checkerResult');
-  if(!/^(EXT|NIGHT)-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)){ res.innerHTML='<span class=error>Неверный формат ключа</span>'; return; }
-  let v;
-  try{ v = await verify(key); }
-  catch(e){ res.innerHTML='<span class=error>Ошибка связи, попробуй ещё раз</span>'; return; }
-  if(!v.ok){ res.innerHTML='<span class=error>'+v.msg+'</span>'; $('cabinet').style.display='none'; return; }
-  localStorage.setItem('ext_key', key);
-  res.innerHTML = '<span class=success>✅ Ключ активирован! Ниже личный кабинет.</span>';
-  showCabinet(key, v);
-  $('cabinet').scrollIntoView({behavior:'smooth', block:'center'});
+function showAuth(){
+  $('checker').style.display='block';
+  $('cabinet').style.display='none';
 }
-
-window.addEventListener('load', async () => {
-  const k = localStorage.getItem('ext_key');
-  if(!k) return;
-  $('keyInput').value = k;
+function showCabinet(){
+  $('checker').style.display='none';
+  $('cabinet').style.display='block';
+  $('cabEmail').textContent=currentUser?.email||'—';
+  $('dlBtn').href=DOWNLOAD_URL;
+  $('dlLauncher').href=LAUNCHER_URL;
+}
+function dateText(value){
+  const d=new Date(value);
+  return Number.isNaN(d.getTime())?'—':d.toLocaleString('ru-RU',{day:'2-digit',month:'long',year:'numeric'});
+}
+async function loadProfile(){
+  if(!currentUser) return;
+  const {data,error}=await supabaseClient.from('profiles')
+    .select('id,email,expires_at').eq('id',currentUser.id).maybeSingle();
+  if(error) throw error;
+  if(!data) throw new Error('Профиль не найден. Проверьте SQL-триггер создания профиля.');
+  showCabinet();
+  if(!data.expires_at){
+    $('cabStatus').textContent='Нет активной подписки';
+    $('cabStatus').className='error';
+    $('cabLeft').textContent='Не активирована';
+    return;
+  }
+  const expiry=new Date(data.expires_at);
+  $('cabLeft').textContent=dateText(data.expires_at);
+  if(expiry.getTime()>Date.now()){
+    $('cabStatus').textContent='Активна';
+    $('cabStatus').className='success';
+  }else{
+    $('cabStatus').textContent='Истекла';
+    $('cabStatus').className='error';
+  }
+}
+$('authForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const email=$('authEmail').value.trim().toLowerCase();
+  const password=$('authPassword').value;
+  $('authSubmit').disabled=true;
+  message($('authResult'),authMode==='login'?'Выполняется вход…':'Создаём аккаунт…');
   try{
-    const v = await verify(k);
-    if(v.ok) showCabinet(k, v); else localStorage.removeItem('ext_key');
-  }catch(e){}
+    if(authMode==='register'){
+      const {data,error}=await supabaseClient.auth.signUp({email,password});
+      if(error) throw error;
+      if(data.session && data.user){
+        currentUser=data.user;
+        await loadProfile();
+        message($('authResult'),'Аккаунт создан.','success');
+      }else{
+        message($('authResult'),'Аккаунт создан. Подтверди email по ссылке из письма, затем войди.','success');
+      }
+    }else{
+      const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+      if(error) throw error;
+      currentUser=data.user;
+      await loadProfile();
+    }
+  }catch(err){
+    message($('authResult'),err.message||'Ошибка авторизации.','error');
+  }finally{$('authSubmit').disabled=false;}
 });
+
+async function hashKey(key){
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('nv:'+key));
+  return [...new Uint8Array(bytes)].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+async function activateKey(){
+  if(!currentUser){message($('checkerResult'),'Сначала войдите в аккаунт.','error');return;}
+  const key=$('keyInput').value.trim().toUpperCase();
+  if(!/^(EXT|NIGHT)-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)){
+    message($('checkerResult'),'Неверный формат ключа.','error');return;
+  }
+  $('activateKeyBtn').disabled=true;
+  message($('checkerResult'),'Проверяем ключ…');
+  try{
+    const {data,error}=await supabaseClient.rpc('redeem_key',{p_key_code:key});
+    if(error) throw error;
+    const result=Array.isArray(data)?data[0]:data;
+    if(!result||result.ok!==true){
+      message($('checkerResult'),result?.message||'Ключ не найден или уже использован.','error');return;
+    }
+    $('keyInput').value='';
+    message($('checkerResult'),'Ключ успешно активирован!','success');
+    await loadProfile();
+  }catch(err){
+    console.error(err);
+    message($('checkerResult'),err.message||'Не удалось активировать ключ.','error');
+  }finally{$('activateKeyBtn').disabled=false;}
+}
+$('activateKeyBtn').addEventListener('click',activateKey);
+$('keyInput').addEventListener('keydown',e=>{if(e.key==='Enter')activateKey();});
+$('logoutBtn').addEventListener('click',async()=>{
+  const {error}=await supabaseClient.auth.signOut();
+  if(error){message($('checkerResult'),error.message,'error');return;}
+  currentUser=null;showAuth();setAuthMode('login');
+});
+async function initSupabase(){
+  try{
+    const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+    supabaseClient=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+    const {data,error}=await supabaseClient.auth.getSession();
+    if(error) throw error;
+    if(data.session?.user){currentUser=data.session.user;await loadProfile();}
+    else showAuth();
+    supabaseClient.auth.onAuthStateChange((_event,session)=>{
+      currentUser=session?.user||null;
+      if(!currentUser) showAuth();
+      else setTimeout(()=>loadProfile().catch(err=>message($('authResult'),err.message,'error')),0);
+    });
+  }catch(err){
+    console.error(err);showAuth();
+    message($('authResult'),err.message||'Не удалось подключиться к Supabase.','error');
+  }
+}
+window.addEventListener('load',initSupabase);
 
 /* ===== превью TargetFX ===== */
 function createFx(cv, name, box, startMode, cycleMs, hero){
