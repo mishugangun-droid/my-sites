@@ -42,12 +42,10 @@ td{padding:13px 10px;border-bottom:1px solid rgba(255,255,255,.06)}
 <body>
 <div class="container">
   <h1>EXTER<span>NAL</span> ADMIN</h1>
-  <p style="opacity:.5">Генератор ключей для EXTERNAL • Supabase</p>
+  <p style="opacity:.5">Генератор ключей для EXTERNAL • keys.json</p>
   <div class="card" id="login" style="display:none;max-width:520px">
-    <label>Email администратора</label>
-    <input id="email" type="email" autocomplete="username" placeholder="admin@email.com" style="width:100%;margin:8px 0 12px">
-    <label>Пароль</label>
-    <input id="password" type="password" autocomplete="current-password" placeholder="Пароль Supabase" style="width:100%;margin:8px 0 12px">
+    <label>GitHub token</label>
+    <input id="token" type="password" autocomplete="off" placeholder="ghp_… / github_pat_…" style="width:100%;margin:8px 0 12px">
     <button class="btn btn-primary" id="loginBtn">Войти</button>
     <div id="loginMsg" class="expired" style="margin-top:12px;font-size:13px"></div>
   </div>
@@ -55,10 +53,10 @@ td{padding:13px 10px;border-bottom:1px solid rgba(255,255,255,.06)}
     <div class="controls">
       <div><label>Тариф</label><select id="tariff">
         <option value="2">2 дня - TRIAL</option>
-        <option value="30">30 дней - 299₽</option>
-        <option value="60" selected>60 дней - 499₽</option>
-        <option value="120">120 дней - 849₽</option>
-        <option value="9999">НАВСЕГДА - 1499₽</option>
+        <option value="30">30 дней - 99₽</option>
+        <option value="60" selected>60 дней - 179₽</option>
+        <option value="120">120 дней - 299₽</option>
+        <option value="9999">НАВСЕГДА - 499₽</option>
       </select></div>
       <div><label>Количество</label><input id="count" type="number" value="10" min="1" max="100" style="width:100px"></div>
       <button class="btn btn-primary" id="generateBtn">Сгенерировать</button>
@@ -68,24 +66,24 @@ td{padding:13px 10px;border-bottom:1px solid rgba(255,255,255,.06)}
       <button class="btn btn-ghost" id="logoutBtn" style="margin-left:auto">Выйти</button>
     </div>
     <div id="note" style="margin-top:12px;font-size:12px;opacity:.7"></div>
-    <div style="margin-top:6px;font-size:12px;opacity:.45">Новые ключи сразу записываются в Supabase. Полный текст ключей показывается только в этой админке при создании партии — сохрани или скачай их.</div>
+    <div style="margin-top:6px;font-size:12px;opacity:.45">Новые ключи сразу записываются в keys.json на GitHub. Полный текст ключей показывается только в этой админке при создании партии — сохрани или скачай их.</div>
     <div class="tw"><table><thead><tr><th>#</th><th>Ключ</th><th>Тариф</th><th>Истекает</th><th>Статус</th><th></th></tr></thead><tbody id="tableBody"></tbody></table></div>
   </div>
 </div>
-<script type="module">
-import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-const SUPABASE_URL='https://tfxajflymrnggszehuwk.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY='sb_publishable_IsxOGzNiv6T2CVTTowHTvA_jagemlI';
-const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+<script>
+const REPO='mishugangun-droid/my-sites';
+const FILE='keys.json';
+const API='https://api.github.com/repos/'+REPO+'/contents/'+FILE;
 const $=id=>document.getElementById(id);
+const DAY=86400000;
 let last=JSON.parse(localStorage.getItem('external_admin_last')||'[]');
-let sessionUser=null;
+let token=localStorage.getItem('external_admin_token')||'';
+let db={},sha=null;
 
 async function hashKey(key){
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('nv:'+key));
   return [...new Uint8Array(bytes)].map(v=>v.toString(16).padStart(2,'0')).join('');
 }
-function isAdmin(user){return user?.app_metadata?.role==='admin';}
 function show(ok){
   $('login').style.display=ok?'none':'block';
   $('panel').style.display=ok?'block':'none';
@@ -97,74 +95,88 @@ function genKey(){
   const code=[...bytes].map(v=>alphabet[v%alphabet.length]).join('');
   return 'EXT-'+code.slice(0,4)+'-'+code.slice(4);
 }
+async function gh(url,opts){
+  const r=await fetch(url,Object.assign({cache:'no-store'},opts,{headers:Object.assign({
+    'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json'},(opts&&opts.headers)||{})}));
+  if(!r.ok){
+    let m='';try{m=(await r.json()).message;}catch(e){}
+    throw new Error('GitHub '+r.status+(m?': '+m:''));
+  }
+  return r.json();
+}
+async function pull(){
+  const f=await gh(API+'?t='+Date.now());
+  sha=f.sha;
+  const bin=atob(f.content.replace(/\n/g,''));
+  db=JSON.parse(bin||'{}');
+}
+async function push(message){
+  const body={message,content:btoa(JSON.stringify(db)),sha};
+  const r=await gh(API,{method:'PUT',body:JSON.stringify(body)});
+  sha=r.content.sha;
+}
+/* применяет изменение к свежей копии keys.json, чтобы не затереть чужие правки */
+async function mutate(fn,message){
+  await pull();
+  fn(db);
+  await push(message);
+}
 async function login(){
+  token=$('token').value.trim();
+  if(!token){$('loginMsg').textContent='Введите GitHub token.';return;}
   $('loginBtn').disabled=true;$('loginMsg').textContent='Проверяю…';
   try{
-    const {data,error}=await supabase.auth.signInWithPassword({
-      email:$('email').value.trim().toLowerCase(),password:$('password').value
-    });
-    if(error)throw error;
-    if(!isAdmin(data.user)){
-      await supabase.auth.signOut();
-      throw new Error('У этого аккаунта нет прав администратора. Назначь app_metadata.role = admin через SQL.');
-    }
-    sessionUser=data.user;show(true);await render();
-  }catch(e){$('loginMsg').textContent=e.message||'Ошибка входа.';}
+    await pull();
+    localStorage.setItem('external_admin_token',token);
+    $('loginMsg').textContent='';
+    show(true);render();
+  }catch(e){token='';$('loginMsg').textContent=e.message||'Ошибка входа.';}
   finally{$('loginBtn').disabled=false;}
 }
 $('loginBtn').addEventListener('click',login);
-$('password').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
+$('token').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
 
 async function generateBulk(){
   const days=Number($('tariff').value);
   const count=Math.min(100,Math.max(1,Number.parseInt($('count').value,10)||1));
-  $('generateBtn').disabled=true;note('Генерирую и сохраняю ключи в Supabase…');
+  $('generateBtn').disabled=true;note('Генерирую и сохраняю ключи в keys.json…');
   try{
-    const rows=[],batch=[];
+    const batch=[];
     for(let i=0;i<count;i++){
-      const key=genKey(),keyHash=await hashKey(key);
-      rows.push({key_code:keyHash,days,is_used:false});
-      batch.push({key,hash:keyHash,days,createdAt:Date.now()});
+      const key=genKey(),hash=await hashKey(key);
+      const expiry=days===9999?0:Date.now()+days*DAY;
+      batch.push({key,hash,days,expiry});
     }
-    const {error}=await supabase.from('keys').insert(rows);
-    if(error)throw error;
+    await mutate(d=>{batch.forEach(b=>{d[b.hash]=b.expiry;});},'keys: add '+count);
     last=batch;localStorage.setItem('external_admin_last',JSON.stringify(last));
-    await render();
-    note('Готово: '+count+' ключей сохранено в Supabase. Скопируй партию или скачай TXT сейчас.');
+    render();
+    note('Готово: '+count+' ключей сохранено в keys.json. Скопируй партию или скачай TXT сейчас. На сайте изменения появятся через 1–2 минуты.');
   }catch(e){note('Ошибка: '+e.message);}
   finally{$('generateBtn').disabled=false;}
 }
-function expiryInfo(item){
-  if(item.days===9999||item.days===0)return {date:'НАВСЕГДА',status:item.is_used?'Активирован':'Не использован',cls:item.is_used?'active':''};
-  const d=new Date(item.created_at||Date.now());
-  d.setDate(d.getDate()+item.days);
-  return {date:d.toLocaleDateString('ru-RU'),status:item.is_used?'Активирован':'Не использован',cls:item.is_used?'active':''};
-}
-async function render(){
-  const {data,error}=await supabase.from('keys')
-    .select('id,key_code,days,is_used,used_at,created_at,expires_at')
-    .order('created_at',{ascending:false}).limit(300);
-  if(error)throw error;
-  $('tableBody').innerHTML=(data||[]).map((item,i)=>{
-    const info=item.expires_at
-      ? {date:new Date(item.expires_at).toLocaleDateString('ru-RU'),status:item.is_used?'Активирован':'Не использован',cls:item.is_used?'active':''}
-      : expiryInfo(item);
-    const shown=last.find(x=>x.hash===item.key_code);
-    return `<tr><td>${i+1}</td><td class="key">${shown?.key||'•••••••• (хеш)'}</td>
-      <td><span class="badge">${item.days===9999?'FOREVER':item.days+' ДН'}</span></td>
-      <td>${info.date}</td><td class="${info.cls}">${info.status}</td>
-      <td><button class="btn btn-ghost delete-key" data-id="${item.id}" style="padding:4px 8px;font-size:12px;color:#ff5a5a">Удалить</button></td></tr>`;
+function render(){
+  const rows=Object.entries(db).sort((x,y)=>(x[1]===0?Infinity:x[1])-(y[1]===0?Infinity:y[1]));
+  $('tableBody').innerHTML=rows.map(([hash,exp],i)=>{
+    const forever=Number(exp)===0;
+    const expired=!forever&&Number(exp)<=Date.now();
+    const shown=last.find(x=>x.hash===hash);
+    const tariff=shown?(shown.days===9999?'FOREVER':shown.days+' ДН'):(forever?'FOREVER':'—');
+    return `<tr><td>${i+1}</td><td class="key">${shown?shown.key:'•••••••• ('+hash.slice(0,8)+')'}</td>
+      <td><span class="badge">${tariff}</span></td>
+      <td>${forever?'НАВСЕГДА':new Date(Number(exp)).toLocaleDateString('ru-RU')}</td>
+      <td class="${expired?'expired':'active'}">${expired?'Истёк':'Действует'}</td>
+      <td><button class="btn btn-ghost delete-key" data-hash="${hash}" style="padding:4px 8px;font-size:12px;color:#ff5a5a">Удалить</button></td></tr>`;
   }).join('');
-  document.querySelectorAll('.delete-key').forEach(btn=>btn.addEventListener('click',()=>deleteKey(btn.dataset.id)));
+  document.querySelectorAll('.delete-key').forEach(btn=>btn.addEventListener('click',()=>deleteKey(btn.dataset.hash)));
 }
-async function deleteKey(id){
+async function deleteKey(hash){
   if(!confirm('Удалить этот ключ?'))return;
-  const {error}=await supabase.from('keys').delete().eq('id',id);
-  if(error){note('Ошибка удаления: '+error.message);return;}
-  await render();note('Ключ удалён.');
+  try{await mutate(d=>{delete d[hash];},'keys: delete 1');}
+  catch(e){note('Ошибка удаления: '+e.message);return;}
+  render();note('Ключ удалён.');
 }
 async function copyLast(){
-  if(!last.length){alert('Ключи из предыдущих партий не хранятся в базе в открытом виде. Сгенерируй новую партию.');return;}
+  if(!last.length){alert('Ключи из предыдущих партий не хранятся в открытом виде. Сгенерируй новую партию.');return;}
   const text=last.map(x=>x.key).join('\n');
   try{await navigator.clipboard.writeText(text);alert('Скопировано ключей: '+last.length);}
   catch{prompt('Скопируй ключи:',text);}
@@ -178,19 +190,22 @@ function exportTxt(){
 }
 async function clearAll(){
   if(!confirm('Удалить ВСЕ ключи? Они перестанут работать на сайте.'))return;
-  const {error}=await supabase.from('keys').delete().not('id','is',null);
-  if(error){note('Ошибка: '+error.message);return;}
-  await render();note('Все ключи удалены.');
+  try{await mutate(d=>{Object.keys(d).forEach(k=>delete d[k]);},'keys: clear all');}
+  catch(e){note('Ошибка: '+e.message);return;}
+  render();note('Все ключи удалены.');
 }
 $('generateBtn').addEventListener('click',generateBulk);
 $('copyBtn').addEventListener('click',copyLast);
 $('exportBtn').addEventListener('click',exportTxt);
 $('clearBtn').addEventListener('click',clearAll);
-$('logoutBtn').addEventListener('click',async()=>{await supabase.auth.signOut();sessionUser=null;show(false);});
-const {data:{session}}=await supabase.auth.getSession();
-if(session?.user&&isAdmin(session.user)){sessionUser=session.user;show(true);try{await render();}catch(e){note(e.message);}}
-else show(false);
-supabase.auth.onAuthStateChange((_event,s)=>{if(!s?.user){sessionUser=null;show(false);}});
+$('logoutBtn').addEventListener('click',()=>{
+  localStorage.removeItem('external_admin_token');token='';db={};sha=null;show(false);
+});
+(async()=>{
+  if(!token){show(false);return;}
+  try{await pull();show(true);render();}
+  catch(e){token='';localStorage.removeItem('external_admin_token');show(false);$('loginMsg').textContent=e.message;}
+})();
 </script>
 </body>
 </html>
