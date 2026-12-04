@@ -155,6 +155,17 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .auth-message{margin-top:14px;min-height:22px;font-size:14px;overflow-wrap:anywhere}
 .auth-email{overflow-wrap:anywhere}
 
+
+/* ---------- partners / social ---------- */
+.partner-card{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;padding:30px 28px;border:1px solid var(--line);border-radius:26px;background:var(--soft)}
+.partner-card h3{font-family:var(--display);font-weight:600;font-size:20px}
+.partner-card p{color:var(--muted);margin-top:8px;max-width:520px;font-size:15px}
+.social-title{margin:34px 0 14px;font-size:15px;color:var(--muted);font-weight:500}
+.social-row{display:flex;gap:12px;flex-wrap:wrap}
+.social-row .btn{min-width:140px}
+.foot-links{display:flex;gap:18px;flex-wrap:wrap}
+.foot-links a:hover{color:#fff}
+@media(max-width:700px){.social-row .btn{flex:1 1 100%}.partner-card .btn{width:100%}}
 </style>
 </head>
 <body>
@@ -163,7 +174,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   <div class="wrap">
     <nav>
       <a class="logo" href="#top">EXTERNAL<i>2.0</i></a>
-      <div class="nav-links"><a href="#targetfx">TargetFX</a><a href="#features">Возможности</a><a href="#pricing">Тарифы</a><a href="#checker">Ключ</a></div>
+      <div class="nav-links"><a href="#targetfx">TargetFX</a><a href="#features">Возможности</a><a href="#pricing">Тарифы</a><a href="#checker">Ключ</a><a href="#partners">Партнёрство</a></div>
       <a href="#pricing" class="btn btn-primary">Купить</a>
     </nav>
   </div>
@@ -237,7 +248,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
         <button class="btn btn-ghost" onclick="buyKey(30)">Купить</button>
       </div>
       <div class="price-card popular">
-        <div class="popular-badge">Выгоднее на 17%</div>
+        <div class="popular-badge">Выгоднее на 10%</div>
         <h3>60 дней</h3>
         <div class="price">179 ₽<small>за 2 месяца</small></div>
         <ul><li>Все обновления</li><li>Личный кабинет</li><li>Поддержка в чате</li></ul>
@@ -290,12 +301,34 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     </div>
   </div>
 </section>
+<section id="partners">
+  <div class="wrap">
+    <div class="head">
+      <h2>Партнёрство</h2>
+      <p>Хотите сотрудничать? Условия и заявки в нашем Discord.</p>
+    </div>
+    <div class="partner-card">
+      <div>
+        <h3>Стань партнёром EXTERNAL</h3>
+        <p>Блогерам и авторам контента: напишите нам в Discord, обсудим сотрудничество.</p>
+      </div>
+      <a class="btn btn-primary" href="https://discord.gg/4waqgHPSd" target="_blank" rel="noopener">Перейти в Discord</a>
+    </div>
+    <div class="social-title">Социальные сети</div>
+    <div class="social-row">
+      <a class="btn btn-ghost" href="https://tiktok.com/@externalvisual" target="_blank" rel="noopener">TikTok</a>
+      <a class="btn btn-ghost" href="https://discord.gg/4waqgHPSd" target="_blank" rel="noopener">Discord</a>
+      <a class="btn btn-ghost" href="https://t.me/externalvisual" target="_blank" rel="noopener">Telegram</a>
+    </div>
+  </div>
+</section>
 </main>
 
 <footer>
   <div class="wrap">
     <div>© 2026 EXTERNAL. Не аффилирован с Mojang AB.</div>
     <div>Поддержка: через чат FunPay после покупки</div>
+    <div class="foot-links"><a href="https://tiktok.com/@externalvisual" target="_blank" rel="noopener">TikTok</a><a href="https://discord.gg/4waqgHPSd" target="_blank" rel="noopener">Discord</a><a href="https://t.me/externalvisual" target="_blank" rel="noopener">Telegram</a></div>
   </div>
 </footer>
 
