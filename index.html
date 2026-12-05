@@ -166,6 +166,20 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .foot-links{display:flex;gap:18px;flex-wrap:wrap}
 .foot-links a:hover{color:#fff}
 @media(max-width:700px){.social-row .btn{flex:1 1 100%}.partner-card .btn{width:100%}}
+
+/* ---------- promo ---------- */
+.promo-box{max-width:720px;margin:0 0 30px;padding:22px 24px;border:1px solid var(--line);border-radius:22px;background:var(--soft)}
+.promo-box h3{font-family:var(--display);font-weight:600;font-size:18px;margin-bottom:6px}
+.promo-box>p{color:var(--muted);font-size:14px;margin-bottom:14px}
+.promo-row{display:flex;gap:10px}
+.promo-row input{flex:1;min-width:0;background:#000;border:1px solid var(--line);border-radius:100px;padding:13px 20px;color:#fff;font-family:var(--body);font-size:16px;outline:none;text-transform:uppercase;letter-spacing:.08em}
+.promo-row input:focus{border-color:#fff}
+.promo-msg{margin-top:12px;font-size:14px;min-height:20px;overflow-wrap:anywhere}
+.promo-msg button{margin-left:8px;padding:5px 14px;font-size:13px}
+.partner-bal{margin-top:22px;padding-top:22px;border-top:1px solid var(--line)}
+.partner-bal h3{font-family:var(--display);font-weight:600;font-size:18px;margin-bottom:6px}
+.partner-bal>p{color:var(--muted);font-size:14px;margin-bottom:14px}
+@media(max-width:640px){.promo-row{flex-direction:column}.promo-row .btn{width:100%}}
 </style>
 </head>
 <body>
@@ -240,6 +254,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       <h2>Тарифы</h2>
       <p>Одна покупка, один ключ. Ключ придёт в чате FunPay после оплаты.</p>
     </div>
+    <div class="promo-box">
+      <h3>Есть промокод партнёра?</h3>
+      <p>Введите код, и при покупке на FunPay напишите его продавцу в чат. Партнёр получит бонус.</p>
+      <div class="promo-row">
+        <input id="promoInput" placeholder="ПРОМОКОД" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20">
+        <button class="btn btn-primary" id="promoBtn" type="button">Применить</button>
+      </div>
+      <div class="promo-msg" id="promoMsg" aria-live="polite"></div>
+    </div>
     <div class="pricing">
       <div class="price-card">
         <h3>30 дней</h3>
@@ -305,7 +328,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   <div class="wrap">
     <div class="head">
       <h2>Партнёрство</h2>
-      <p>Хотите сотрудничать? Условия и заявки в нашем Discord.</p>
+      <p>Заявки рассматривает Staff в нашем Discord. После одобрения вы получите свой промокод и 1% с каждой покупки по нему.</p>
     </div>
     <div class="partner-card">
       <div>
@@ -313,6 +336,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
         <p>Блогерам и авторам контента: напишите нам в Discord, обсудим сотрудничество.</p>
       </div>
       <a class="btn btn-primary" href="https://discord.gg/4waqgHPSd" target="_blank" rel="noopener">Перейти в Discord</a>
+    </div>
+    <div class="partner-card partner-bal" style="display:block;margin-top:14px">
+      <h3>Кабинет партнёра</h3>
+      <p>Партнёр получает 1% с каждой покупки по своему промокоду. Введите код, чтобы увидеть баланс.</p>
+      <div class="promo-row">
+        <input id="partnerCode" placeholder="ВАШ ПРОМОКОД" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20">
+        <button class="btn btn-ghost" id="partnerBtn" type="button">Показать баланс</button>
+      </div>
+      <div class="promo-msg" id="partnerOut" aria-live="polite"></div>
     </div>
     <div class="social-title">Социальные сети</div>
     <div class="social-row">
@@ -339,7 +371,12 @@ const LOTS = {
   120: "https://funpay.com/lots/offer?id=84023465",
   9999: "https://funpay.com/lots/offer?id=84023972"
 };
-function buyKey(days){ const u=LOTS[days]; if(u) window.open(u,'_blank'); }
+function buyKey(days){
+  const u=LOTS[days];
+  const p=getPromo();
+  if(p){ try{navigator.clipboard.writeText(p);}catch(e){} }
+  if(u) window.open(u,'_blank');
+}
 
 const DOWNLOAD_URL="https://github.com/mishugangun-droid/visual-minecraft/releases/latest/download/external-1.0.0.jar";
 const LAUNCHER_URL="https://github.com/mishugangun-droid/EXTERNAL/raw/main/ExternalLauncher.exe";
@@ -435,6 +472,67 @@ async function initCabinet(){
   }
 }
 window.addEventListener('load',initCabinet);
+
+/* ===== промокоды ===== */
+const PROMO_STORE='external_promo';
+const PROMO_RE=/^[A-Z0-9_-]{3,20}$/;
+function getPromo(){try{return localStorage.getItem(PROMO_STORE)||'';}catch(e){return '';}}
+async function loadPromos(){
+  const r=await fetch('promos.json?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok) throw new Error('Не удалось загрузить промокоды.');
+  return r.json();
+}
+function promoMsg(code,partner){
+  const el=$('promoMsg');
+  el.className='promo-msg success';
+  el.textContent='Промокод '+code+' принят (партнёр: '+partner+'). При покупке на FunPay напишите его продавцу в чат.';
+  const b=document.createElement('button');
+  b.className='btn btn-ghost';b.type='button';b.textContent='Копировать';
+  b.addEventListener('click',()=>{try{navigator.clipboard.writeText(code);b.textContent='Скопировано';}catch(e){}});
+  el.appendChild(b);
+}
+async function applyPromo(){
+  const code=$('promoInput').value.trim().toUpperCase();
+  const el=$('promoMsg');
+  if(!PROMO_RE.test(code)){el.className='promo-msg error';el.textContent='Неверный формат промокода.';return;}
+  $('promoBtn').disabled=true;el.className='promo-msg';el.textContent='Проверяем…';
+  try{
+    const db=await loadPromos();
+    if(!Object.prototype.hasOwnProperty.call(db,code)){
+      try{localStorage.removeItem(PROMO_STORE);}catch(e){}
+      el.className='promo-msg error';el.textContent='Промокод не найден.';return;
+    }
+    try{localStorage.setItem(PROMO_STORE,code);}catch(e){}
+    promoMsg(code,db[code].partner);
+  }catch(err){el.className='promo-msg error';el.textContent=err.message;}
+  finally{$('promoBtn').disabled=false;}
+}
+async function showPartner(){
+  const code=$('partnerCode').value.trim().toUpperCase();
+  const el=$('partnerOut');
+  if(!PROMO_RE.test(code)){el.className='promo-msg error';el.textContent='Неверный формат промокода.';return;}
+  $('partnerBtn').disabled=true;el.className='promo-msg';el.textContent='Проверяем…';
+  try{
+    const db=await loadPromos();
+    const p=Object.prototype.hasOwnProperty.call(db,code)?db[code]:null;
+    if(!p){el.className='promo-msg error';el.textContent='Промокод не найден.';return;}
+    el.className='promo-msg success';
+    el.textContent='Партнёр: '+p.partner+' | Баланс: '+Number(p.balance||0).toFixed(2)+' ₽ | Покупок: '+(p.uses||0);
+  }catch(err){el.className='promo-msg error';el.textContent=err.message;}
+  finally{$('partnerBtn').disabled=false;}
+}
+$('promoBtn').addEventListener('click',applyPromo);
+$('promoInput').addEventListener('keydown',e=>{if(e.key==='Enter')applyPromo();});
+$('partnerBtn').addEventListener('click',showPartner);
+$('partnerCode').addEventListener('keydown',e=>{if(e.key==='Enter')showPartner();});
+(async()=>{
+  const c=getPromo();if(!c) return;
+  try{
+    const db=await loadPromos();
+    if(Object.prototype.hasOwnProperty.call(db,c)){$('promoInput').value=c;promoMsg(c,db[c].partner);}
+    else{localStorage.removeItem(PROMO_STORE);}
+  }catch(e){}
+})();
 
 /* ===== превью TargetFX ===== */
 function createFx(cv, name, box, startMode, cycleMs, hero){

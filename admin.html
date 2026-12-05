@@ -37,6 +37,9 @@ td{padding:13px 10px;border-bottom:1px solid rgba(255,255,255,.06)}
 .tw{overflow-x:auto}
 #login input{border-radius:16px}#login .btn{margin-top:12px}
 @media(max-width:640px){.card{padding:22px 18px;border-radius:22px}.controls .btn,.controls div{flex:1 1 100%}.controls select,.controls input{width:100%!important}}
+.pc-grid{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+.pc-grid div{display:flex;flex-direction:column;gap:7px}
+.mini{padding:4px 10px!important;font-size:12px!important}
 </style>
 </head>
 <body>
@@ -69,6 +72,18 @@ td{padding:13px 10px;border-bottom:1px solid rgba(255,255,255,.06)}
     <div style="margin-top:6px;font-size:12px;opacity:.45">Новые ключи сразу записываются в keys.json на GitHub. Полный текст ключей показывается только в этой админке при создании партии — сохрани или скачай их.</div>
     <div class="tw"><table><thead><tr><th>#</th><th>Ключ</th><th>Тариф</th><th>Истекает</th><th>Статус</th><th></th></tr></thead><tbody id="tableBody"></tbody></table></div>
   </div>
+  <div class="card" id="promoPanel" style="display:none">
+    <h1 style="font-size:22px">Промокоды партнёров</h1>
+    <p style="font-size:13px;opacity:.5;margin:6px 0 16px">promos.json • код создаётся после одобрения заявки в Discord (Staff list)</p>
+    <div class="pc-grid">
+      <div><label>Промокод</label><input id="pcCode" placeholder="NICK10" maxlength="20" style="text-transform:uppercase"></div>
+      <div><label>Ник партнёра</label><input id="pcPartner" placeholder="Nick"></div>
+      <div><label>Discord</label><input id="pcDiscord" placeholder="user#0000 (необяз.)"></div>
+      <button class="btn btn-primary" id="pcAdd">Создать</button>
+    </div>
+    <div id="pcNote" style="margin-top:12px;font-size:12px;opacity:.7"></div>
+    <div class="tw"><table><thead><tr><th>Код</th><th>Партнёр</th><th>Discord</th><th>Покупок</th><th>Баланс</th><th></th></tr></thead><tbody id="pcBody"></tbody></table></div>
+  </div>
 </div>
 <script>
 const REPO='mishugangun-droid/my-sites';
@@ -87,6 +102,7 @@ async function hashKey(key){
 function show(ok){
   $('login').style.display=ok?'none':'block';
   $('panel').style.display=ok?'block':'none';
+  $('promoPanel').style.display=ok?'block':'none';
 }
 function note(text){$('note').textContent=text||'';}
 function genKey(){
@@ -129,7 +145,7 @@ async function login(){
     await pull();
     localStorage.setItem('external_admin_token',token);
     $('loginMsg').textContent='';
-    show(true);render();
+    show(true);render();pcLoad();
   }catch(e){token='';$('loginMsg').textContent=e.message||'Ошибка входа.';}
   finally{$('loginBtn').disabled=false;}
 }
@@ -201,9 +217,76 @@ $('clearBtn').addEventListener('click',clearAll);
 $('logoutBtn').addEventListener('click',()=>{
   localStorage.removeItem('external_admin_token');token='';db={};sha=null;show(false);
 });
+
+/* ===== промокоды ===== */
+const PFILE='promos.json';
+const PAPI='https://api.github.com/repos/'+REPO+'/contents/'+PFILE;
+let pdb={},psha=null;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const b64d=t=>decodeURIComponent(escape(atob(t.replace(/\n/g,''))));
+const b64e=t=>btoa(unescape(encodeURIComponent(t)));
+function pcNote(t){$('pcNote').textContent=t||'';}
+async function pPull(){
+  const f=await gh(PAPI+'?t='+Date.now());
+  psha=f.sha;pdb=JSON.parse(b64d(f.content)||'{}');
+}
+async function pPush(message){
+  const r=await gh(PAPI,{method:'PUT',body:JSON.stringify({message,content:b64e(JSON.stringify(pdb,null,2)),sha:psha})});
+  psha=r.content.sha;
+}
+async function pMutate(fn,message){await pPull();fn(pdb);await pPush(message);}
+async function pcLoad(){
+  try{await pPull();pcRender();}
+  catch(e){pcNote('promos.json не загружен: '+e.message+' (создай файл promos.json в репо)');}
+}
+function pcRender(){
+  $('pcBody').innerHTML=Object.entries(pdb).map(([code,p])=>`<tr>
+    <td class="key">${esc(code)}</td><td>${esc(p.partner)}</td><td>${esc(p.discord||'—')}</td>
+    <td>${Number(p.uses)||0}</td><td>${(Number(p.balance)||0).toFixed(2)} ₽</td>
+    <td style="white-space:nowrap"><button class="btn btn-primary mini" data-credit="${esc(code)}">Начислить ${Number(p.percent)||1}%</button>
+    <button class="btn btn-ghost mini" data-del="${esc(code)}" style="color:#ff5a5a">Удалить</button></td></tr>`).join('');
+  document.querySelectorAll('[data-credit]').forEach(b=>b.addEventListener('click',()=>pcCredit(b.dataset.credit)));
+  document.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>pcDel(b.dataset.del)));
+}
+async function pcAdd(){
+  const code=$('pcCode').value.trim().toUpperCase();
+  const partner=$('pcPartner').value.trim();
+  const discord=$('pcDiscord').value.trim();
+  if(!/^[A-Z0-9_-]{3,20}$/.test(code)){pcNote('Код: 3-20 символов, A-Z, 0-9, _ или -');return;}
+  if(!partner){pcNote('Введите ник партнёра.');return;}
+  $('pcAdd').disabled=true;pcNote('Сохраняю…');
+  try{
+    let dup=false;
+    await pMutate(d=>{if(d[code]){dup=true;return;}d[code]={partner,discord,percent:1,balance:0,uses:0};},'promo: add '+code);
+    pcNote(dup?'Такой код уже есть.':'Промокод '+code+' создан. На сайте появится через 1-2 минуты.');
+    if(!dup){$('pcCode').value='';$('pcPartner').value='';$('pcDiscord').value='';}
+    pcRender();
+  }catch(e){pcNote('Ошибка: '+e.message);}
+  finally{$('pcAdd').disabled=false;}
+}
+async function pcCredit(code){
+  const price=parseFloat(String(prompt('Цена покупки в ₽ для '+code+':','')||'').replace(',','.'));
+  if(!(price>0)){return;}
+  try{
+    let bonus=0;
+    await pMutate(d=>{
+      if(!d[code])return;
+      bonus=+(price*(Number(d[code].percent)||1)/100).toFixed(2);
+      d[code].balance=+((Number(d[code].balance)||0)+bonus).toFixed(2);
+      d[code].uses=(Number(d[code].uses)||0)+1;
+    },'promo: credit '+code);
+    pcRender();pcNote('Партнёру '+code+' начислено '+bonus.toFixed(2)+' ₽.');
+  }catch(e){pcNote('Ошибка: '+e.message);}
+}
+async function pcDel(code){
+  if(!confirm('Удалить промокод '+code+' вместе с балансом?'))return;
+  try{await pMutate(d=>{delete d[code];},'promo: delete '+code);pcRender();pcNote('Промокод удалён.');}
+  catch(e){pcNote('Ошибка: '+e.message);}
+}
+$('pcAdd').addEventListener('click',pcAdd);
 (async()=>{
   if(!token){show(false);return;}
-  try{await pull();show(true);render();}
+  try{await pull();show(true);render();pcLoad();}
   catch(e){token='';localStorage.removeItem('external_admin_token');show(false);$('loginMsg').textContent=e.message;}
 })();
 </script>
