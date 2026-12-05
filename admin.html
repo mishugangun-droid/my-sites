@@ -85,6 +85,20 @@ td{padding:13px 10px;border-bottom:1px solid rgba(255,255,255,.06)}
     <div id="pcNote" style="margin-top:12px;font-size:12px;opacity:.7"></div>
     <div class="tw"><table><thead><tr><th>Код</th><th>Партнёр</th><th>Discord</th><th>Покупок</th><th>Баланс</th><th></th></tr></thead><tbody id="pcBody"></tbody></table></div>
   </div>
+  <div class="card" id="walletPanel" style="display:none">
+    <h1 style="font-size:22px">Кошельки сайта</h1>
+    <p style="font-size:13px;opacity:.5;margin:6px 0 16px">Зачисление пополнения после оплаты лота на FunPay. Покупатель присылает код кошелька W-XXXX-XXXX-XXXX.</p>
+    <div class="pc-grid">
+      <div><label>Адрес воркера</label><input id="wkUrl" placeholder="https://….workers.dev" style="width:280px"></div>
+      <div><label>Админ-пароль воркера</label><input id="wkSecret" type="password" placeholder="ADMIN_SECRET" style="width:200px"></div>
+    </div>
+    <div class="pc-grid" style="margin-top:14px">
+      <div><label>Код кошелька</label><input id="wkWallet" placeholder="W-XXXX-XXXX-XXXX" style="text-transform:uppercase"></div>
+      <div><label>Сумма ₽ (минус = списать)</label><input id="wkAmount" type="number" placeholder="100" style="width:140px"></div>
+      <button class="btn btn-primary" id="wkCredit">Зачислить</button>
+    </div>
+    <div id="wkNote" style="margin-top:12px;font-size:12px;opacity:.7"></div>
+  </div>
 </div>
 <script>
 const REPO='mishugangun-droid/my-sites';
@@ -104,6 +118,7 @@ function show(ok){
   $('login').style.display=ok?'none':'block';
   $('panel').style.display=ok?'block':'none';
   $('promoPanel').style.display=ok?'block':'none';
+  $('walletPanel').style.display=ok?'block':'none';
 }
 function note(text){$('note').textContent=text||'';}
 function genKey(){
@@ -277,6 +292,27 @@ async function pcDel(code){
   catch(e){pcNote('Ошибка: '+e.message);}
 }
 $('pcAdd').addEventListener('click',pcAdd);
+
+/* ===== кошельки ===== */
+$('wkUrl').value=localStorage.getItem('external_wk_url')||'';
+$('wkSecret').value=localStorage.getItem('external_wk_secret')||'';
+function wkNote(t){$('wkNote').textContent=t||'';}
+$('wkCredit').addEventListener('click',async()=>{
+  const url=$('wkUrl').value.trim().replace(/\/$/,''),secret=$('wkSecret').value,wallet=$('wkWallet').value.trim().toUpperCase(),amount=Number($('wkAmount').value);
+  if(!url||!secret){wkNote('Укажите адрес воркера и админ-пароль.');return;}
+  if(!/^W-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(wallet)){wkNote('Неверный код кошелька.');return;}
+  if(!amount){wkNote('Введите сумму.');return;}
+  localStorage.setItem('external_wk_url',url);localStorage.setItem('external_wk_secret',secret);
+  $('wkCredit').disabled=true;wkNote('Зачисляю…');
+  try{
+    const r=await fetch(url+'/admin/credit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret,wallet,amount})});
+    const j=await r.json();
+    if(!r.ok) throw new Error(j.error||('Ошибка '+r.status));
+    wkNote('Готово. Баланс кошелька: '+j.balance+' ₽.');
+    $('wkAmount').value='';
+  }catch(e){wkNote('Ошибка: '+e.message);}
+  finally{$('wkCredit').disabled=false;}
+});
 (async()=>{
   if(!token){show(false);return;}
   try{await pull();show(true);render();pcLoad();}

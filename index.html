@@ -180,6 +180,19 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .partner-bal h3{font-family:var(--display);font-weight:600;font-size:18px;margin-bottom:6px}
 .partner-bal>p{color:var(--muted);font-size:14px;margin-bottom:14px}
 @media(max-width:640px){.promo-row{flex-direction:column}.promo-row .btn{width:100%}}
+
+/* ---------- wallet ---------- */
+.wallet-code{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 18px;border:1px solid var(--line-strong);border-radius:18px;background:#000;margin:6px 0 14px}
+.wallet-code b{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;font-size:17px;overflow-wrap:anywhere}
+.wallet-bal{font-family:var(--display);font-weight:600;font-size:40px;letter-spacing:-.03em;margin:4px 0 2px}
+.wallet-sub{color:var(--muted);font-size:13px}
+.wallet-tariffs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 6px}
+.wallet-tariffs .btn{flex-direction:column;gap:2px;padding:14px 10px;border-radius:20px}
+.wallet-tariffs small{font-size:12px;opacity:.65}
+.wallet-hist{margin-top:18px;font-size:13px;color:#a6a6a6;display:grid;gap:6px}
+.wallet-hist div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.wallet-warn{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.6}
+@media(max-width:640px){.wallet-tariffs{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -188,7 +201,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   <div class="wrap">
     <nav>
       <a class="logo" href="#top">EXTERNAL<i>2.0</i></a>
-      <div class="nav-links"><a href="#targetfx">TargetFX</a><a href="#features">Возможности</a><a href="#pricing">Тарифы</a><a href="#checker">Ключ</a><a href="#partners">Партнёрство</a></div>
+      <div class="nav-links"><a href="#targetfx">TargetFX</a><a href="#features">Возможности</a><a href="#pricing">Тарифы</a><a href="#checker">Ключ</a><a href="#wallet">Баланс</a><a href="#partners">Партнёрство</a></div>
       <a href="#pricing" class="btn btn-primary">Купить</a>
     </nav>
   </div>
@@ -324,6 +337,48 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     </div>
   </div>
 </section>
+<section id="wallet">
+  <div class="wrap">
+    <div class="checker" id="walletBox">
+      <h3>Баланс сайта</h3>
+      <p>Пополните кошелёк один раз и покупайте ключи прямо на сайте без FunPay. Покупка через FunPay тоже остаётся.</p>
+
+      <div id="wNone">
+        <div class="cab-btns" style="margin-top:0">
+          <button class="btn btn-primary" id="wCreate" type="button">Создать кошелёк</button>
+        </div>
+        <div class="wallet-sub" style="margin:14px 0 8px">Уже есть кошелёк? Введите его код:</div>
+        <div class="key-input">
+          <input id="wCodeInput" placeholder="W-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <button class="btn btn-ghost" id="wLogin" type="button">Войти</button>
+        </div>
+      </div>
+
+      <div id="wOk" style="display:none">
+        <div class="wallet-sub">Код кошелька (никому не показывайте)</div>
+        <div class="wallet-code"><b id="wCode"></b><button class="btn btn-ghost" id="wCopy" type="button" style="padding:8px 16px;font-size:13px">Копировать</button></div>
+        <div class="wallet-sub">Баланс</div>
+        <div class="wallet-bal" id="wBal">0 ₽</div>
+        <div class="cab-btns">
+          <button class="btn btn-primary" id="wTopup" type="button">Пополнить через FunPay</button>
+          <button class="btn btn-ghost" id="wRefresh" type="button">Обновить баланс</button>
+          <button class="btn btn-ghost" id="wLogout" type="button">Выйти из кошелька</button>
+        </div>
+        <div class="wallet-sub" style="margin-top:6px">Купить с баланса:</div>
+        <div class="wallet-tariffs">
+          <button class="btn btn-ghost" data-wdays="30" type="button">30 дней<small>99 ₽</small></button>
+          <button class="btn btn-primary" data-wdays="60" type="button">60 дней<small>179 ₽</small></button>
+          <button class="btn btn-ghost" data-wdays="120" type="button">120 дней<small>299 ₽</small></button>
+          <button class="btn btn-ghost" data-wdays="9999" type="button">Навсегда<small>499 ₽</small></button>
+        </div>
+        <div class="wallet-hist" id="wHist"></div>
+      </div>
+
+      <div class="auth-message" id="wMsg" aria-live="polite"></div>
+      <div class="wallet-warn">Код кошелька это доступ к деньгам: сохраните его. Пополнение: оплатите лот пополнения на FunPay и напишите продавцу код кошелька, баланс будет зачислен вручную.</div>
+    </div>
+  </div>
+</section>
 <section id="partners">
   <div class="wrap">
     <div class="head">
@@ -416,7 +471,17 @@ async function loadKeys(){
 async function checkKey(key){
   const db=await loadKeys();
   const h=await hashKey(key);
-  if(!Object.prototype.hasOwnProperty.call(db,h)) return {ok:false,message:'Ключ не найден.'};
+  if(!Object.prototype.hasOwnProperty.call(db,h)){
+    if(typeof WORKER_URL!=='undefined'&&WORKER_URL){
+      try{
+        const r=await fetch(WORKER_URL+'/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key})});
+        const j=await r.json();
+        if(j.ok) return j.forever?{ok:true,forever:true}:{ok:true,expiry:j.expiry};
+        if(j.expired) return {ok:false,expired:true,expiry:j.expiry,message:'Срок действия ключа истёк.'};
+      }catch(e){}
+    }
+    return {ok:false,message:'Ключ не найден.'};
+  }
   const exp=Number(db[h]);
   if(exp===0) return {ok:true,forever:true};
   if(exp>Date.now()) return {ok:true,expiry:exp};
@@ -534,6 +599,102 @@ $('partnerCode').addEventListener('keydown',e=>{if(e.key==='Enter')showPartner()
     else{localStorage.removeItem(PROMO_STORE);}
   }catch(e){}
 })();
+
+/* ===== кошелёк ===== */
+const WORKER_URL='';   // адрес воркера, например https://external-wallet.твой-ник.workers.dev
+const TOPUP_URL='';    // ссылка на лот пополнения на FunPay
+const WALLET_STORE='external_wallet';
+let wallet=null;
+async function wApi(path,body){
+  const r=await fetch(WORKER_URL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  let j={};try{j=await r.json();}catch(e){}
+  if(!r.ok){const e=new Error(j.error||('Ошибка '+r.status));e.data=j;throw e;}
+  return j;
+}
+function wMsg(text,type){const el=$('wMsg');el.textContent=text||'';el.className='auth-message '+(type||'');}
+function fmtRub(v){return (Math.round(Number(v)*100)/100).toString().replace('.',',')+' ₽';}
+function wRender(bal,log){
+  $('wNone').style.display=wallet?'none':'block';
+  $('wOk').style.display=wallet?'block':'none';
+  if(!wallet) return;
+  $('wCode').textContent=wallet;
+  $('wBal').textContent=fmtRub(bal||0);
+  const names={buy:'Покупка ключа',topup:'Пополнение',adjust:'Корректировка'};
+  $('wHist').innerHTML='';
+  (log||[]).forEach(o=>{
+    const row=document.createElement('div');
+    const a=document.createElement('span');
+    a.textContent=new Date(o.t).toLocaleDateString('ru-RU')+' · '+(names[o.type]||o.type)+(o.days?(o.days===9999?' (навсегда)':' ('+o.days+' дн.)'):'');
+    const b=document.createElement('span');
+    b.textContent=(o.amount>0?'+':'')+fmtRub(o.amount);
+    row.appendChild(a);row.appendChild(b);$('wHist').appendChild(row);
+  });
+}
+async function wRefresh(quiet){
+  if(!wallet) return;
+  try{const r=await wApi('/wallet/balance',{wallet});wRender(r.balance,r.log);if(!quiet)wMsg('Баланс обновлён.','success');}
+  catch(e){wMsg(e.message,'error');}
+}
+async function wCreate(){
+  $('wCreate').disabled=true;wMsg('Создаём кошелёк…');
+  try{
+    const r=await wApi('/wallet/create',{});
+    wallet=r.wallet;localStorage.setItem(WALLET_STORE,wallet);
+    wRender(0,[]);wMsg('Кошелёк создан. Сохраните код, без него доступ не восстановить.','success');
+  }catch(e){wMsg(e.message,'error');}
+  finally{$('wCreate').disabled=false;}
+}
+async function wLogin(){
+  const code=$('wCodeInput').value.trim().toUpperCase();
+  if(!/^W-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)){wMsg('Неверный формат кода.','error');return;}
+  try{
+    const r=await wApi('/wallet/balance',{wallet:code});
+    wallet=code;localStorage.setItem(WALLET_STORE,wallet);$('wCodeInput').value='';
+    wRender(r.balance,r.log);wMsg('');
+  }catch(e){wMsg(e.message,'error');}
+}
+async function wBuy(days){
+  if(!wallet) return;
+  const price={30:99,60:179,120:299,9999:499}[days];
+  if(!confirm('Купить ключ за '+price+' ₽ с баланса?')) return;
+  document.querySelectorAll('[data-wdays]').forEach(b=>b.disabled=true);
+  wMsg('Оформляем покупку…');
+  try{
+    const r=await wApi('/buy',{wallet,days,promo:getPromo()});
+    localStorage.setItem(STORE_KEY,r.key);currentKey=r.key;
+    showCabinet();
+    renderStatus(r.expiry?{ok:true,expiry:r.expiry}:{ok:true,forever:true});
+    wMsg('Готово! Ваш ключ: '+r.key+'. Он уже активирован в личном кабинете. В моде ключ заработает через 1-2 минуты.','success');
+    await wRefresh(true);
+  }catch(e){
+    wMsg(e.message+(e.data&&e.data.price?' (нужно '+e.data.price+' ₽, на балансе '+fmtRub(e.data.balance)+')':''),'error');
+  }finally{document.querySelectorAll('[data-wdays]').forEach(b=>b.disabled=false);}
+}
+function wTopup(){
+  if(!wallet) return;
+  try{navigator.clipboard.writeText(wallet);}catch(e){}
+  if(TOPUP_URL){window.open(TOPUP_URL,'_blank');wMsg('Код кошелька скопирован. Оплатите пополнение на FunPay и напишите продавцу этот код.','success');}
+  else wMsg('Ссылка на лот пополнения пока не добавлена.','error');
+}
+function walletInit(){
+  if(!WORKER_URL){
+    $('wNone').style.display='none';$('wOk').style.display='none';
+    wMsg('Баланс сайта скоро будет доступен. Пока покупайте ключи через FunPay.');
+    return;
+  }
+  try{wallet=localStorage.getItem(WALLET_STORE)||null;}catch(e){}
+  wRender(0,[]);
+  if(wallet) wRefresh(true);
+}
+$('wCreate').addEventListener('click',wCreate);
+$('wLogin').addEventListener('click',wLogin);
+$('wCodeInput').addEventListener('keydown',e=>{if(e.key==='Enter')wLogin();});
+$('wRefresh').addEventListener('click',()=>wRefresh(false));
+$('wTopup').addEventListener('click',wTopup);
+$('wCopy').addEventListener('click',()=>{try{navigator.clipboard.writeText(wallet);$('wCopy').textContent='Скопировано';setTimeout(()=>$('wCopy').textContent='Копировать',1500);}catch(e){}});
+$('wLogout').addEventListener('click',()=>{if(!confirm('Выйти из кошелька? Сохраните код, иначе доступ потеряется.'))return;localStorage.removeItem(WALLET_STORE);wallet=null;wRender(0,[]);wMsg('');});
+document.querySelectorAll('[data-wdays]').forEach(b=>b.addEventListener('click',()=>wBuy(Number(b.dataset.wdays))));
+window.addEventListener('load',walletInit);
 
 /* ===== превью TargetFX ===== */
 function createFx(cv, name, box, startMode, cycleMs, hero){
