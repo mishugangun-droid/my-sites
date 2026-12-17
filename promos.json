@@ -1,3 +1,9 @@
 {
-  "EXAMPLE": { "partner": "Nick", "discord": "", "percent": 1, "balance": 0, "uses": 0 }
+  "EXAMPLE": {
+    "partner": "Nick",
+    "discord": "",
+    "percent": 1,
+    "balance": 4.99,
+    "uses": 1
+  }
 }
