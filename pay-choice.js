@@ -3,6 +3,16 @@
 (function () {
   "use strict";
   var BOT = "https://t.me/externalshops_bot";
+
+  /* ===== НОВЫЕ ЛОТЫ FUNPAY: вставь ссылки между кавычками =====
+     Пустые кавычки = кнопка работает как раньше (по старой ссылке сайта). */
+  var FUNPAY = {
+    "30": "",       /* 30 дней */
+    "60": "https://funpay.com/lots/offer?id=85283502",       /* 60 дней */
+    "120": "https://funpay.com/lots/offer?id=85283754",      /* 120 дней */
+    "0": "https://funpay.com/lots/offer?id=85283948",        /* навсегда */
+    "topup": ""     /* пополнение баланса сайта */
+  };
   var PLANS = {
     "99": { name: "30 дней", stars: 100, start: "30" },
     "179": { name: "60 дней", stars: 180, start: "60" },
@@ -68,6 +78,8 @@
     fp.type = "button";
     fp.addEventListener("click", function () {
       close();
+      var link = plan && FUNPAY[plan.start];
+      if (link) { window.location.href = link; return; }
       passThrough = true;      /* повторяем обычное нажатие: всё работает как раньше */
       button.click();
       passThrough = false;
@@ -83,11 +95,22 @@
   /* Перехват на самом раннем этапе, чтобы кнопка не успела увести на FunPay. */
   window.addEventListener("click", function (e) {
     if (passThrough || !e.target.closest) return;
-    var button = e.target.closest("#pricing a, #pricing button");
-    if (!button || !/^купить/i.test(button.textContent.trim())) return;
+    var button = e.target.closest("a, button, [role=button], input[type=button], input[type=submit], [onclick]");
+    if (!button || button.closest(".xp-back")) return;
+    var text = (button.textContent || button.value || "").trim();
+
+    if (FUNPAY.topup && /^пополнить через funpay/i.test(text)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      window.location.href = FUNPAY.topup;
+      return;
+    }
+    if (!/^купить/i.test(text) || button.getAttribute("href") === "#pricing") return;
+    var plan = planOf(button);
+    if (!plan) return;               /* не тариф (например, меню сайта) */
     e.preventDefault();
     e.stopImmediatePropagation();
-    open(button, planOf(button));
+    open(button, plan);
   }, true);
 
   /* Подписи: ключ теперь можно получить и в боте. */
