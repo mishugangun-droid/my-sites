@@ -85,7 +85,6 @@
       passThrough = false;
     });
 
-    add(box, "p", "", "Промокод партнёра действует только на FunPay").style.margin = "4px 0 8px";
     add(box, "button", "xp-btn xp-close", "Отмена").addEventListener("click", close);
     back.addEventListener("click", function (e) { if (e.target === back) close(); });
     document.addEventListener("keydown", onKey);
