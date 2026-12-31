@@ -21,14 +21,21 @@
   };
   var passThrough = false;
 
-  var css = ".xp-back{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;" +
-    "background:rgba(0,0,0,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}" +
-    ".xp-box{width:100%;max-width:380px;box-sizing:border-box;padding:22px;border-radius:20px;background:#111216;" +
-    "border:1px solid rgba(255,255,255,.12);color:#f2f3f7;font-family:inherit;text-align:center}" +
-    ".xp-box h3{margin:0 0 4px;font-size:20px}.xp-box p{margin:0 0 16px;color:#8e93a0;font-size:14px}" +
-    ".xp-btn{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:14px;border-radius:14px;cursor:pointer;" +
-    "font:600 16px/1.2 inherit;border:1px solid rgba(255,255,255,.16);background:#1b1d23;color:#f2f3f7;text-decoration:none}" +
-    ".xp-btn.xp-main{background:#fff;color:#101014;border-color:#fff}.xp-btn.xp-close{background:transparent;border:0;color:#8e93a0;margin:0}";
+  var css = [
+    ".xp-back{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.75);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:xpFade .2s ease}",
+    ".xp-box{width:100%;max-width:420px;max-height:100%;overflow:auto;box-sizing:border-box;padding:30px 24px 18px;border-radius:30px;border:1px solid var(--line,rgba(255,255,255,.11));background:radial-gradient(90% 55% at 50% 0,rgba(255,255,255,.11),transparent 70%),#080808;color:#f4f4f4;font-family:var(--body,sans-serif);text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:xpUp .3s cubic-bezier(.2,.8,.2,1)}",
+    ".xp-box h3{margin:0;font-family:var(--display,sans-serif);font-weight:600;font-size:23px;letter-spacing:-.02em}",
+    ".xp-box p{margin:8px 0 22px;color:var(--muted,#8c8c8c);font-size:14px}",
+    ".xp-opt{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;margin:0 0 10px;padding:16px;border-radius:20px;border:1px solid var(--line,rgba(255,255,255,.11));background:rgba(255,255,255,.045);color:#f4f4f4;font-family:inherit;text-align:left;text-decoration:none;cursor:pointer;transition:transform .2s,border-color .2s}",
+    ".xp-opt:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.4)}",
+    ".xp-opt.xp-main{background:#fff;color:#000;border-color:#fff}",
+    ".xp-ico{flex:none;width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;background:rgba(255,255,255,.1)}",
+    ".xp-main .xp-ico{background:#000;color:#fff}",
+    ".xp-txt{flex:1;min-width:0}.xp-txt b{display:block;font-size:16px}.xp-txt small{display:block;font-size:13px;opacity:.6}",
+    ".xp-arr{font-size:20px;opacity:.5}",
+    ".xp-close{width:100%;margin-top:4px;padding:12px;border:0;background:none;color:var(--muted,#8c8c8c);font-family:inherit;font-size:14px;cursor:pointer}",
+    "@keyframes xpFade{from{opacity:0}}@keyframes xpUp{from{opacity:0;transform:translateY(24px) scale(.97)}}"
+  ].join("");
   var style = document.createElement("style");
   style.textContent = css;
   document.head.appendChild(style);
@@ -68,13 +75,23 @@
     }
     function onKey(e) { if (e.key === "Escape") close(); }
 
-    var tg = add(box, "a", "xp-btn xp-main", "Telegram Stars" + (plan ? " · " + plan.stars + " ⭐" : ""));
+    function option(tag, cls, icon, title, note) {
+      var el = add(box, tag, cls, "");
+      add(el, "span", "xp-ico", icon);
+      var t = add(el, "span", "xp-txt", "");
+      add(t, "b", "", title);
+      add(t, "small", "", note);
+      add(el, "span", "xp-arr", "›");
+      return el;
+    }
+
+    var tg = option("a", "xp-opt xp-main", "★", "Telegram Stars", (plan ? plan.stars + " звёзд · " : "") + "ключ в боте");
     tg.href = BOT + (plan ? "?start=" + plan.start : "");
     tg.target = "_blank";
     tg.rel = "noopener";
     tg.addEventListener("click", function () { setTimeout(close, 100); });
 
-    var fp = add(box, "button", "xp-btn", "FunPay");
+    var fp = option("button", "xp-opt", "₽", "FunPay", "Ключ придёт в чате");
     fp.type = "button";
     fp.addEventListener("click", function () {
       close();
@@ -85,7 +102,7 @@
       passThrough = false;
     });
 
-    add(box, "button", "xp-btn xp-close", "Отмена").addEventListener("click", close);
+    add(box, "button", "xp-close", "Отмена").addEventListener("click", close);
     back.addEventListener("click", function (e) { if (e.target === back) close(); });
     document.addEventListener("keydown", onKey);
     document.body.appendChild(back);

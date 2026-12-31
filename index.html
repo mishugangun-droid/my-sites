@@ -194,6 +194,30 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .wallet-warn{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.6}
 @media(max-width:640px){.wallet-tariffs{grid-template-columns:repeat(2,1fr)}}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--display:'Inter',system-ui,sans-serif;--body:'Inter',system-ui,sans-serif}
+body{background:#000 radial-gradient(90% 45% at 50% 0,#1c1c1c,transparent 70%) no-repeat}
+#stars{position:fixed;inset:0;z-index:40;pointer-events:none;opacity:.55}
+header{top:10px;left:12px;right:12px;border:1px solid var(--line);border-radius:100px;background:rgba(8,8,8,.7)}
+.hero{text-align:center;background:radial-gradient(50% 35% at 20% 30%,rgba(255,255,255,.07),transparent),radial-gradient(45% 30% at 85% 45%,rgba(255,255,255,.06),transparent)}
+.mark,.mark span{font-family:'Inter',system-ui,sans-serif;font-weight:700;letter-spacing:-.045em}
+.mark{animation:none;font-size:clamp(40px,9vw,120px)}
+.hero-grid{grid-template-columns:1fr;justify-items:center}
+.hero-grid .lead{margin:0 auto}
+.hero-btns,.facts{justify-content:center}
+.hero-vis{justify-self:stretch;aspect-ratio:16/9}
+.head{margin:0 auto 46px;text-align:center}
+.head h2{font-size:clamp(34px,6vw,64px);letter-spacing:-.045em}
+.price-card{border-radius:24px;background:linear-gradient(180deg,#171717,#080808);text-align:left}
+.price-card .price{font-family:var(--body);font-size:52px;font-weight:500;letter-spacing:-.04em}
+.price-card .btn{width:100%;background:#fff;color:#000;border-radius:14px}
+.price-card ul::after{content:"Оплата: Telegram Stars · FunPay";display:block;margin-top:14px;font-size:12px;color:var(--muted)}
+.faq{max-width:760px;margin:0 auto}
+.faq details{border-bottom:1px solid var(--line);padding:18px 4px}
+.faq summary{cursor:pointer;font-weight:500}
+.faq p{margin-top:10px;color:var(--muted)}
+</style>
 </head>
 <body>
 
@@ -406,6 +430,16 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       <a class="btn btn-ghost" href="https://tiktok.com/@externalvisual" target="_blank" rel="noopener">TikTok</a>
       <a class="btn btn-ghost" href="https://discord.gg/4waqgHPSd" target="_blank" rel="noopener">Discord</a>
       <a class="btn btn-ghost" href="https://t.me/externalvisual" target="_blank" rel="noopener">Telegram</a>
+    </div>
+  </div>
+</section>
+<section id="faq">
+  <div class="wrap">
+    <div class="head"><h2>Нужна помощь?</h2><p>Частые вопросы.</p></div>
+    <div class="faq">
+      <details><summary>Какая версия Minecraft?</summary><p>1.21.4, Fabric.</p></details>
+      <details><summary>Как открыть меню?</summary><p>Клавиша Right Shift.</p></details>
+      <details><summary>Как оплатить?</summary><p>Нажмите «Купить» и выберите Telegram Stars или FunPay.</p></details>
     </div>
   </div>
 </section>
@@ -873,5 +907,12 @@ createFx($('fx'), $('fxName'), $('fxModes'), 7, 5000, false);
 createFx($('heroFx'), $('heroFxName'), null, 9, 3800, true);
 </script>
 <script src="pay-choice.js"></script>
+<canvas id="stars" aria-hidden="true"></canvas>
+<script>
+(function(){var c=document.getElementById("stars"),x=c.getContext("2d"),p=[];
+function size(){c.width=innerWidth;c.height=innerHeight;p=[];for(var i=0;i<90;i++)p.push([Math.random()*c.width,Math.random()*c.height,Math.random()*1.4+.3,Math.random()*.25+.05]);}
+function draw(){x.clearRect(0,0,c.width,c.height);x.fillStyle="#fff";p.forEach(function(s){s[1]-=s[3];if(s[1]<0)s[1]=c.height;x.globalAlpha=s[2]/2;x.beginPath();x.arc(s[0],s[1],s[2],0,7);x.fill();});requestAnimationFrame(draw);}
+addEventListener("resize",size);size();draw();})();
+</script>
 </body>
 </html>
